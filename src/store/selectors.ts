@@ -7,14 +7,6 @@ export function useCurrentUser() {
   return useAppStore((state) => state.users.find((user) => user.id === state.currentUserId) ?? null)
 }
 
-export function useCurrentSeller() {
-  return useAppStore((state) => {
-    const user = state.users.find((candidate) => candidate.id === state.currentUserId)
-    if (!user?.sellerId) return null
-    return state.sellers.find((seller) => seller.id === user.sellerId) ?? null
-  })
-}
-
 export interface CartLine {
   product: Product
   quantity: number
@@ -46,6 +38,5 @@ export function useCartLines() {
 export function usePublicCatalog() {
   const products = useAppStore((state) => state.products)
   const sellers = useAppStore((state) => state.sellers)
-  const users = useAppStore((state) => state.users)
-  return useMemo(() => publicProducts(products, sellers, users), [products, sellers, users])
+  return useMemo(() => publicProducts(products, sellers), [products, sellers])
 }

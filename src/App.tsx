@@ -17,7 +17,6 @@ import { NotFoundPage } from './pages/public/NotFoundPage'
 
 import { LoginPage } from './pages/auth/LoginPage'
 import { RegisterCustomerPage } from './pages/auth/RegisterCustomerPage'
-import { RegisterSellerPage } from './pages/auth/RegisterSellerPage'
 
 import { CartPage } from './pages/customer/CartPage'
 import { CheckoutPage } from './pages/customer/CheckoutPage'
@@ -26,13 +25,8 @@ import { OrdersPage } from './pages/customer/OrdersPage'
 import { OrderDetailPage } from './pages/customer/OrderDetailPage'
 import { ProfilePage } from './pages/customer/ProfilePage'
 
-import { SellerOverviewPage } from './pages/seller/SellerOverviewPage'
-import { SellerProductsPage } from './pages/seller/SellerProductsPage'
-import { SellerProductFormPage } from './pages/seller/SellerProductFormPage'
-import { SellerOrdersPage } from './pages/seller/SellerOrdersPage'
-import { SellerOrderDetailPage } from './pages/seller/SellerOrderDetailPage'
-import { SellerProfilePage } from './pages/seller/SellerProfilePage'
-
+import { AdminProductsPage } from './pages/admin/AdminProductsPage'
+import { AdminProductFormPage } from './pages/admin/AdminProductFormPage'
 import { AdminOverviewPage } from './pages/admin/AdminOverviewPage'
 import { AdminUsersPage } from './pages/admin/AdminUsersPage'
 import { AdminSellersPage } from './pages/admin/AdminSellersPage'
@@ -74,19 +68,6 @@ export default function App() {
             <Route element={<GuestOnly />}>
               <Route path="login" element={<LoginPage />} />
               <Route path="register" element={<RegisterCustomerPage />} />
-              <Route path="register/seller" element={<RegisterSellerPage />} />
-            </Route>
-          </Route>
-
-          <Route element={<RequireAuth roles={['seller']} />}>
-            <Route path="seller" element={<DashboardLayout />}>
-              <Route index element={<SellerOverviewPage />} />
-              <Route path="products" element={<SellerProductsPage />} />
-              <Route path="products/new" element={<SellerProductFormPage />} />
-              <Route path="products/:id/edit" element={<SellerProductFormPage />} />
-              <Route path="orders" element={<SellerOrdersPage />} />
-              <Route path="orders/:orderId" element={<SellerOrderDetailPage />} />
-              <Route path="profile" element={<SellerProfilePage />} />
             </Route>
           </Route>
 
@@ -95,6 +76,9 @@ export default function App() {
               <Route index element={<AdminOverviewPage />} />
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="sellers" element={<AdminSellersPage />} />
+              <Route path="products" element={<AdminProductsPage />} />
+              <Route path="products/new" element={<AdminProductFormPage />} />
+              <Route path="products/:id/edit" element={<AdminProductFormPage />} />
               <Route path="categories" element={<AdminCategoriesPage />} />
               <Route path="payments" element={<AdminPaymentsPage />} />
               <Route path="orders" element={<AdminOrdersPage />} />

@@ -398,8 +398,8 @@ export function HomePage() {
               {[
                 {
                   icon: ShieldCheck,
-                  title: 'Seller melalui verifikasi',
-                  text: 'Admin meninjau profil, deskripsi toko, dan kontak sebelum toko dapat berjualan.',
+                  title: 'Toko melalui verifikasi',
+                  text: 'Admin meninjau profil, deskripsi toko, dan kontak sebelum produk toko tayang.',
                 },
                 {
                   icon: PackageCheck,
@@ -440,12 +440,12 @@ export function HomePage() {
                 Koleksimu layak ditemukan keeper yang tepat.
               </h2>
               <p className="mt-3 max-w-[48ch] text-sm leading-relaxed text-cream/55">
-                Buka toko, lengkapi profil, dan ajukan verifikasi. Setelah disetujui admin, produkmu bisa
-                tayang di marketplace bersama panduan perawatan ReptiMart.
+                Semua toko di ReptiMart melewati verifikasi admin. Belanja dengan tenang: produk,
+                stok, dan pembayaran dipantau langsung oleh tim marketplace.
               </p>
               <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-                <Link to="/register/seller" className="btn-sand">
-                  Ajukan toko sekarang <ArrowRight className="h-4 w-4" />
+                <Link to="/shop" className="btn-sand">
+                  Jelajahi katalog <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link to="/care" className="btn-dark-outline">
                   Baca panduan perawatan

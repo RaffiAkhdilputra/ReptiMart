@@ -66,7 +66,7 @@ export function LoginPage() {
           Lanjutkan belanja dan rawat reptilmu.
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          Pembeli, penjual, dan admin masuk lewat halaman yang sama. Kami arahkan ke dashboard sesuai peran.
+          Pembeli dan admin masuk lewat halaman yang sama. Kami arahkan ke dashboard sesuai peran.
         </p>
       </div>
 
@@ -116,7 +116,7 @@ export function LoginPage() {
           <p className="text-[12px] font-semibold text-ink">Coba akun demo</p>
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-muted">
-          Masuk langsung untuk mencoba alur pembeli, penjual, dan admin.
+          Masuk langsung untuk mencoba alur pembeli dan admin.
         </p>
         <div className="mt-3 space-y-2">
           {demoAccounts.map((account) => (
@@ -143,9 +143,9 @@ export function LoginPage() {
 
       <div className="mt-5 flex flex-col items-center gap-2 text-[11px] text-muted">
         <span>
-          Ingin berjualan?{' '}
-          <Link to="/register/seller" className="font-semibold text-forest">
-            Daftar sebagai penjual
+          Marketplace reptil dengan verifikasi toko terkelola admin.{' '}
+          <Link to="/register" className="font-semibold text-forest">
+            Buat akun pembeli baru
           </Link>
         </span>
       </div>

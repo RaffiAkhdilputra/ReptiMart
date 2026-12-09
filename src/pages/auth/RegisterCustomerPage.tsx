@@ -158,13 +158,6 @@ export function RegisterCustomerPage() {
           Data demo disimpan di browser kamu. Tidak ada data yang dikirim ke server eksternal.
         </p>
       </div>
-
-      <div className="mt-5 border-t border-line pt-4 text-center text-[11px] text-muted">
-        Ingin berjualan di ReptiMart?{' '}
-        <Link to="/register/seller" className="font-semibold text-forest">
-          Daftar akun penjual
-        </Link>
-      </div>
     </div>
   )
 }

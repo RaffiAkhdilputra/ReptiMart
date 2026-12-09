@@ -1,19 +1,14 @@
-import type { Order, Product, Seller, User } from '../types'
+import type { Order, Product, Seller } from '../types'
 import { lastMonths, monthKey } from './format'
 
-export function isSellerPublic(seller: Seller | undefined, users: User[]) {
-  if (!seller || seller.status !== 'approved') return false
-  const user = users.find((candidate) => candidate.id === seller.userId)
-  return Boolean(user?.active)
+export function isSellerPublic(seller: Seller | undefined) {
+  return Boolean(seller && seller.status === 'approved')
 }
 
-export function publicProducts(products: Product[], sellers: Seller[], users: User[]) {
+export function publicProducts(products: Product[], sellers: Seller[]) {
   return products.filter((product) => {
     if (product.status !== 'active') return false
-    return isSellerPublic(
-      sellers.find((seller) => seller.id === product.sellerId),
-      users,
-    )
+    return isSellerPublic(sellers.find((seller) => seller.id === product.sellerId))
   })
 }
 

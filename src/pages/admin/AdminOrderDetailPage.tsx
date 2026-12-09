@@ -34,7 +34,7 @@ const nextStatuses: Record<OrderStatus, OrderStatus[]> = {
 }
 
 const notes: Partial<Record<OrderStatus, string>> = {
-  processing: 'Pembayaran terverifikasi, pesanan mulai disiapkan penjual.',
+  processing: 'Pembayaran terverifikasi, pesanan mulai disiapkan toko.',
   shipped: 'Pesanan diserahkan ke kurir, pengiriman dikoordinasikan admin.',
   completed: 'Pesanan diterima pembeli dengan baik.',
   cancelled: 'Pesanan dibatalkan oleh admin.',
@@ -287,7 +287,7 @@ export function AdminOrderDetailPage() {
           <section className="rounded-[22px] border border-line bg-white p-5 shadow-soft">
             <h2 className="font-display text-lg font-semibold text-ink">Kelola status</h2>
             <p className="mt-1 text-[10.5px] leading-relaxed text-muted">
-              Perubahan status tercatat di riwayat dan terlihat oleh pembeli serta penjual.
+              Perubahan status tercatat di riwayat dan terlihat oleh pembeli.
             </p>
             {availableStatuses.length === 0 ? (
               <div className="mt-3 flex items-start gap-2 rounded-xl bg-cream/80 p-3 text-[10.5px] leading-relaxed text-muted">

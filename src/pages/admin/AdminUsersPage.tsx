@@ -9,7 +9,6 @@ import { DataTable } from '../../components/dashboard/DataTable'
 import type { Column } from '../../components/dashboard/DataTable'
 import { EmptyState } from '../../components/common/EmptyState'
 import { ConfirmDialog } from '../../components/common/ConfirmDialog'
-import { SellerStatusBadge } from '../../components/common/StatusBadge'
 import type { Role, User } from '../../types'
 import { formatDate, initials } from '../../lib/format'
 import { roleLabels } from '../../lib/constants'
@@ -17,7 +16,6 @@ import { roleLabels } from '../../lib/constants'
 const roleFilters: { value: 'all' | Role; label: string }[] = [
   { value: 'all', label: 'Semua peran' },
   { value: 'customer', label: 'Pembeli' },
-  { value: 'seller', label: 'Penjual' },
   { value: 'admin', label: 'Admin' },
 ]
 
@@ -31,6 +29,7 @@ export function AdminUsersPage() {
   const [role, setRole] = useState<'all' | Role>('all')
   const [status, setStatus] = useState<'all' | 'active' | 'inactive'>('all')
   const [target, setTarget] = useState<User | null>(null)
+  const sellersCount = sellers.length
 
   const filtered = useMemo(() => {
     return users
@@ -82,18 +81,9 @@ export function AdminUsersPage() {
       key: 'role',
       header: 'Peran',
       render: (user) => (
-        <div className="space-y-1">
-          <span className="inline-flex rounded-full bg-sage-pale px-2 py-0.5 text-[10px] font-semibold text-forest">
-            {roleLabels[user.role]}
-          </span>
-          {user.role === 'seller' && user.sellerId && (
-            <div>
-              <SellerStatusBadge
-                status={sellers.find((seller) => seller.id === user.sellerId)?.status ?? 'pending'}
-              />
-            </div>
-          )}
-        </div>
+        <span className="inline-flex rounded-full bg-sage-pale px-2 py-0.5 text-[10px] font-semibold text-forest">
+          {roleLabels[user.role]}
+        </span>
       ),
     },
     {
@@ -158,10 +148,10 @@ export function AdminUsersPage() {
     <div>
       <PageHeader
         title="Manajemen pengguna"
-        description="Kelola akun pembeli, penjual, dan admin. Akun nonaktif tidak dapat masuk ke platform."
+        description="Kelola akun pembeli dan admin. Akun nonaktif tidak dapat masuk ke platform."
         action={
           <Link to="/admin/sellers" className="btn-secondary btn-sm">
-            <ShieldCheck className="h-3.5 w-3.5" /> Verifikasi penjual
+            <ShieldCheck className="h-3.5 w-3.5" /> Kelola toko
           </Link>
         }
       />
@@ -169,7 +159,7 @@ export function AdminUsersPage() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Total akun" value={users.length} icon={Users} hint={`${users.filter((user) => user.active).length} aktif`} />
         <StatCard label="Pembeli" value={users.filter((user) => user.role === 'customer').length} icon={UserCheck} hint="Akun customer" />
-        <StatCard label="Penjual" value={users.filter((user) => user.role === 'seller').length} icon={ShieldCheck} accent="sand" hint="Termasuk menunggu" />
+        <StatCard label="Toko" value={sellersCount} icon={ShieldCheck} accent="sand" hint="Dikelola oleh admin" />
         <StatCard
           label="Nonaktif"
           value={users.filter((user) => !user.active).length}
@@ -273,11 +263,6 @@ export function AdminUsersPage() {
                     >
                       {user.active ? 'Aktif' : 'Nonaktif'}
                     </span>
-                    {user.role === 'seller' && user.sellerId && (
-                      <SellerStatusBadge
-                        status={sellers.find((seller) => seller.id === user.sellerId)?.status ?? 'pending'}
-                      />
-                    )}
                   </div>
                   <button
                     type="button"

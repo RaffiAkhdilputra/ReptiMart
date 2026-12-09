@@ -63,10 +63,9 @@ interface AppState {
   login: (email: string, password: string) => AuthResult
   logout: () => void
   registerCustomer: (input: RegisterCustomerInput) => AuthResult
-  registerSeller: (input: SellerProfileInput) => AuthResult
   updateProfile: (input: ProfileInput) => ActionResult
+  addSeller: (input: SellerProfileInput) => ActionResult
   updateSellerProfile: (sellerId: string, input: Partial<Seller>) => ActionResult
-  requestSellerReverification: () => ActionResult
 
   addToCart: (productId: string, quantity?: number) => ActionResult
   updateCartQty: (productId: string, quantity: number) => ActionResult
@@ -147,13 +146,6 @@ export const useAppStore = create<AppState>()(
             error: 'Akun ini sedang dinonaktifkan. Hubungi admin ReptiMart untuk bantuan.',
           }
         }
-        if (user.role === 'seller' && user.sellerId) {
-          const seller = get().sellers.find((candidate) => candidate.id === user.sellerId)
-          if (seller?.status === 'rejected') {
-            set({ currentUserId: user.id })
-            return { ok: true, role: user.role }
-          }
-        }
         set({ currentUserId: user.id })
         return { ok: true, role: user.role }
       },
@@ -179,44 +171,25 @@ export const useAppStore = create<AppState>()(
         return { ok: true, role: 'customer' }
       },
 
-      registerSeller: (input) => {
-        const normalized = input.email.trim().toLowerCase()
-        if (get().users.some((user) => user.email.toLowerCase() === normalized)) {
-          return { ok: false, error: 'Email sudah terdaftar. Gunakan email lain atau masuk.' }
-        }
-        const userId = uid('usr')
+      addSeller: (input) => {
         const sellerId = uid('sel')
-        const user: User = {
-          id: userId,
-          name: input.ownerName.trim(),
-          email: normalized,
-          password: input.password,
-          role: 'seller',
-          phone: input.phone,
-          city: input.city,
-          active: true,
-          createdAt: nowIso(),
-          sellerId,
-        }
         const seller: Seller = {
           id: sellerId,
-          userId,
           ownerName: input.ownerName.trim(),
           storeName: input.storeName.trim(),
-          email: normalized,
+          email: input.email.trim().toLowerCase(),
           phone: input.phone,
           city: input.city,
           description: input.description,
           logo: input.logo,
-          status: 'pending',
+          status: 'approved',
           appliedAt: nowIso(),
+          verifiedAt: nowIso(),
+          bankName: input.bankName,
+          bankAccount: input.bankAccount,
         }
-        set((state) => ({
-          users: [...state.users, user],
-          sellers: [...state.sellers, seller],
-          currentUserId: user.id,
-        }))
-        return { ok: true, role: 'seller' }
+        set((state) => ({ sellers: [...state.sellers, seller] }))
+        return { ok: true }
       },
 
       updateProfile: (input) => {
@@ -232,25 +205,6 @@ export const useAppStore = create<AppState>()(
         set((state) => ({
           sellers: state.sellers.map((seller) =>
             seller.id === sellerId ? { ...seller, ...input } : seller,
-          ),
-        }))
-        return { ok: true }
-      },
-
-      requestSellerReverification: () => {
-        const user = get().users.find((candidate) => candidate.id === get().currentUserId)
-        if (!user?.sellerId) return { ok: false, error: 'Akun penjual tidak ditemukan.' }
-        set((state) => ({
-          sellers: state.sellers.map((seller) =>
-            seller.id === user.sellerId
-              ? {
-                  ...seller,
-                  status: 'pending',
-                  appliedAt: nowIso(),
-                  rejectionReason: undefined,
-                  verifiedAt: undefined,
-                }
-              : seller,
           ),
         }))
         return { ok: true }
@@ -489,12 +443,12 @@ export const useAppStore = create<AppState>()(
       addProduct: (draft) => {
         const state = get()
         const user = state.users.find((candidate) => candidate.id === state.currentUserId)
-        if (!user || user.role !== 'seller' || !user.sellerId) {
-          return { ok: false, error: 'Hanya penjual yang dapat menambahkan produk.' }
+        if (!user || user.role !== 'admin') {
+          return { ok: false, error: 'Hanya admin yang dapat menambahkan produk.' }
         }
-        const seller = state.sellers.find((candidate) => candidate.id === user.sellerId)
+        const seller = state.sellers.find((candidate) => candidate.id === draft.sellerId)
         if (!seller || seller.status !== 'approved') {
-          return { ok: false, error: 'Toko harus terverifikasi sebelum produk dipublikasikan.' }
+          return { ok: false, error: 'Produk hanya dapat ditambahkan ke toko yang terverifikasi.' }
         }
         const product: Product = {
           ...draft,
@@ -513,8 +467,8 @@ export const useAppStore = create<AppState>()(
         const user = state.users.find((candidate) => candidate.id === state.currentUserId)
         const product = state.products.find((candidate) => candidate.id === id)
         if (!product) return { ok: false, error: 'Produk tidak ditemukan.' }
-        if (!user || user.role !== 'seller' || !user.sellerId || product.sellerId !== user.sellerId) {
-          return { ok: false, error: 'Kamu hanya dapat mengubah produk milik tokomu.' }
+        if (!user || user.role !== 'admin') {
+          return { ok: false, error: 'Hanya admin yang dapat mengubah produk.' }
         }
         set({
           products: state.products.map((candidate) =>
@@ -529,8 +483,8 @@ export const useAppStore = create<AppState>()(
         const user = state.users.find((candidate) => candidate.id === state.currentUserId)
         const product = state.products.find((candidate) => candidate.id === id)
         if (!product) return { ok: false, error: 'Produk tidak ditemukan.' }
-        if (!user || user.role !== 'seller' || !user.sellerId || product.sellerId !== user.sellerId) {
-          return { ok: false, error: 'Kamu hanya dapat menghapus produk milik tokomu.' }
+        if (!user || user.role !== 'admin') {
+          return { ok: false, error: 'Hanya admin yang dapat menghapus produk.' }
         }
         set({
           products: state.products.filter((candidate) => candidate.id !== id),
@@ -699,7 +653,7 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'reptimart-demo-v1',
-      version: 1,
+      version: 2,
       partialize: (state) => ({
         users: state.users,
         sellers: state.sellers,

@@ -106,7 +106,7 @@ export function AdminOverviewPage() {
               </span>
               <div>
                 <p className="text-sm font-semibold text-sky-900">
-                  {pendingSellers.length} pengajuan penjual
+                  {pendingSellers.length} pengajuan toko
                 </p>
                 <p className="mt-0.5 text-[10.5px] text-sky-800/80">
                   Tinjau kelayakan toko sebelum produk tayang.
@@ -139,7 +139,7 @@ export function AdminOverviewPage() {
           hint={`${users.length} akun terdaftar`}
         />
         <StatCard
-          label="Penjual terverifikasi"
+          label="Toko terverifikasi"
           value={activeSellers.length}
           icon={BadgeCheck}
           accent="sand"

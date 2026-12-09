@@ -1,5 +1,4 @@
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+﻿import { useMemo, useState } from 'react'
 import {
   BadgeCheck,
   CheckCircle2,
@@ -32,7 +31,6 @@ export function AdminSellersPage() {
   const sellers = useAppStore((state) => state.sellers)
   const products = useAppStore((state) => state.products)
   const orders = useAppStore((state) => state.orders)
-  const users = useAppStore((state) => state.users)
   const approveSeller = useAppStore((state) => state.approveSeller)
   const rejectSeller = useAppStore((state) => state.rejectSeller)
   const pushToast = useAppStore((state) => state.pushToast)
@@ -92,7 +90,7 @@ export function AdminSellersPage() {
   function handleReject() {
     if (!selected) return
     if (reason.trim().length < 10) {
-      setError('Tulis alasan penolakan minimal 10 karakter agar penjual dapat memperbaiki.')
+      setError('Tulis alasan penolakan minimal 10 karakter agar toko dapat memperbaiki.')
       return
     }
     const result = rejectSeller(selected.id, reason)
@@ -108,13 +106,12 @@ export function AdminSellersPage() {
   const selectedOrders = selected
     ? orders.filter((order) => order.items.some((item) => item.sellerId === selected.id)).length
     : 0
-  const selectedUser = selected ? users.find((user) => user.id === selected.userId) : undefined
 
   return (
     <div>
       <PageHeader
-        title="Verifikasi penjual"
-        description="Tinjau pengajuan toko sebelum produk mereka tayang di katalog publik."
+        title="Toko & verifikasi"
+        description="Kelola katalog toko. Verifikasi pengajuan toko sebelum produk mereka tayang di katalog publik."
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -148,7 +145,7 @@ export function AdminSellersPage() {
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Cari toko, pemilik, atau kota"
             className="input h-9 rounded-full pl-9 text-xs"
-            aria-label="Cari penjual"
+            aria-label="Cari toko"
           />
         </div>
       </div>
@@ -160,7 +157,7 @@ export function AdminSellersPage() {
             title={counts[tab] === 0 ? 'Tidak ada pengajuan di tab ini' : 'Toko tidak ditemukan'}
             message={
               counts[tab] === 0
-                ? 'Saat ada penjual baru atau pengajuan ulang, daftarnya akan muncul di sini.'
+                ? 'Saat ada pengajuan toko baru atau pengajuan ulang, daftarnya akan muncul di sini.'
                 : 'Ubah kata kunci atau pilih tab status lainnya.'
             }
           />
@@ -292,11 +289,6 @@ export function AdminSellersPage() {
                 <p className="text-[11px] text-muted">{selected.email}</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   <SellerStatusBadge status={selected.status} />
-                  {selectedUser && !selectedUser.active && (
-                    <span className="rounded-full bg-red-50 px-2 py-1 text-[10px] font-semibold text-red-700">
-                      Akun nonaktif
-                    </span>
-                  )}
                 </div>
               </div>
             </div>
@@ -385,7 +377,7 @@ export function AdminSellersPage() {
                   <p className="mt-1.5 text-[10.5px] font-medium text-red-600">{error}</p>
                 ) : (
                   <p className="mt-1.5 text-[10px] leading-relaxed text-red-700/80">
-                    Penjual akan melihat catatan ini dan dapat memperbarui profil lalu mengajukan ulang.
+                    Toko akan melihat catatan ini dan dapat memperbarui profil lalu mengajukan ulang.
                   </p>
                 )}
               </div>
@@ -393,7 +385,7 @@ export function AdminSellersPage() {
 
             <p className="text-[10px] leading-relaxed text-muted">
               Pastikan data toko wajar dan lengkap. Setujui hanya jika identitas dan rekening dapat
-              dipertanggungjawabkan. <Link to="/admin/users" className="font-semibold text-forest">Kelola akun pengguna</Link>.
+              dipertanggungjawabkan.
             </p>
           </div>
         )}

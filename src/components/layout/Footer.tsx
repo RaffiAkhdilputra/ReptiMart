@@ -95,13 +95,10 @@ export function Footer() {
               </li>
             </ul>
             <div className="mt-5 rounded-2xl border border-white/10 bg-white/5 p-3.5">
-              <p className="text-xs font-semibold text-cream">Punya toko reptil?</p>
+              <p className="text-xs font-semibold text-cream">Toko terkurasi admin</p>
               <p className="mt-1 text-[11.5px] leading-relaxed text-cream/55">
-                Ajukan verifikasi toko dan mulai jualan setelah disetujui admin.
+                Setiap toko diverifikasi sebelum produknya tampil di katalog publik.
               </p>
-              <Link to="/register/seller" className="mt-2.5 inline-flex text-xs font-semibold text-sage transition hover:text-cream">
-                Daftar sebagai penjual
-              </Link>
             </div>
           </div>
         </div>

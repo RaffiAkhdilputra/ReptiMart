@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  AlertCircle,
   BadgeCheck,
   BarChart3,
   BookOpen,
@@ -14,17 +13,14 @@ import {
   Package,
   PlusCircle,
   ReceiptText,
-  ShoppingBag,
-  Store,
   Users,
   X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Logo } from '../common/Logo'
-import { useCurrentSeller, useCurrentUser } from '../../store/selectors'
+import { useCurrentUser } from '../../store/selectors'
 import { useAppStore } from '../../store/useAppStore'
 import { cn, initials } from '../../lib/format'
-import { sellerStatusLabels } from '../../lib/constants'
 
 interface NavItem {
   label: string
@@ -36,7 +32,6 @@ interface NavItem {
 
 export function DashboardLayout() {
   const user = useCurrentUser()
-  const seller = useCurrentSeller()
   const logout = useAppStore((state) => state.logout)
   const pushToast = useAppStore((state) => state.pushToast)
   const sellers = useAppStore((state) => state.sellers)
@@ -52,24 +47,17 @@ export function DashboardLayout() {
   if (!user) return null
 
   const userName = user.name
-  const isAdmin = user.role === 'admin'
   const pendingSellers = sellers.filter((item) => item.status === 'pending').length
   const pendingPayments = orders.filter(
     (order) => order.payment.status === 'awaiting_verification',
   ).length
 
-  const sellerNav: NavItem[] = [
-    { label: 'Ringkasan', to: '/seller', icon: LayoutDashboard, end: true },
-    { label: 'Produk Saya', to: '/seller/products', icon: Package, end: true },
-    { label: 'Tambah Produk', to: '/seller/products/new', icon: PlusCircle },
-    { label: 'Pesanan', to: '/seller/orders', icon: ShoppingBag },
-    { label: 'Profil Toko', to: '/seller/profile', icon: Store },
-  ]
-
   const adminNav: NavItem[] = [
     { label: 'Ringkasan', to: '/admin', icon: LayoutDashboard, end: true },
     { label: 'Manajemen Pengguna', to: '/admin/users', icon: Users },
-    { label: 'Verifikasi Penjual', to: '/admin/sellers', icon: BadgeCheck, badge: pendingSellers },
+    { label: 'Toko & Verifikasi', to: '/admin/sellers', icon: BadgeCheck, badge: pendingSellers },
+    { label: 'Semua Produk', to: '/admin/products', icon: Package },
+    { label: 'Tambah Produk', to: '/admin/products/new', icon: PlusCircle },
     { label: 'Kategori Produk', to: '/admin/categories', icon: FolderTree },
     { label: 'Verifikasi Pembayaran', to: '/admin/payments', icon: ReceiptText, badge: pendingPayments },
     { label: 'Manajemen Pesanan', to: '/admin/orders', icon: ClipboardList },
@@ -77,8 +65,7 @@ export function DashboardLayout() {
     { label: 'Laporan', to: '/admin/reports', icon: BarChart3 },
   ]
 
-  const nav = isAdmin ? adminNav : sellerNav
-  const isSellerBlocked = seller && seller.status !== 'approved'
+  const nav = adminNav
 
   function handleLogout() {
     logout()
@@ -113,7 +100,7 @@ export function DashboardLayout() {
         <div className="px-4 pb-2 pt-4">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-forest/5 px-2.5 py-1 text-[10.5px] font-semibold text-forest">
             <span className="h-1.5 w-1.5 rounded-full bg-sage" />
-            {isAdmin ? 'Panel Admin' : 'Panel Penjual'}
+            Panel Admin
           </span>
         </div>
 
@@ -138,9 +125,7 @@ export function DashboardLayout() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-semibold text-ink">{userName}</p>
-              <p className="truncate text-[10.5px] text-muted">
-                {isAdmin ? 'Administrator' : seller?.storeName}
-              </p>
+              <p className="truncate text-[10.5px] text-muted">Administrator</p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-1.5">
@@ -198,55 +183,15 @@ export function DashboardLayout() {
               ReptiMart
             </Link>
             <span className="text-line">/</span>
-            <span className="font-medium text-ink/70">{isAdmin ? 'Admin' : 'Penjual'}</span>
+            <span className="font-medium text-ink/70">Admin</span>
           </div>
           <div className="ml-auto flex items-center gap-2">
-            {!isAdmin && seller && (
-              <span
-                className={cn(
-                  'hidden rounded-full border px-2.5 py-1 text-[10.5px] font-semibold sm:inline-flex',
-                  seller.status === 'approved'
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                    : seller.status === 'pending'
-                      ? 'border-amber-200 bg-amber-50 text-amber-800'
-                      : 'border-red-200 bg-red-50 text-red-700',
-                )}
-              >
-                {sellerStatusLabels[seller.status]}
-              </span>
-            )}
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-forest text-[10px] font-bold text-cream">
               {initials(userName)}
             </span>
             <span className="hidden text-xs font-semibold text-ink sm:block">{userName}</span>
           </div>
         </header>
-
-        {isSellerBlocked && seller && (
-          <div
-            className={cn(
-              'flex flex-col gap-2 border-b px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8',
-              seller.status === 'pending'
-                ? 'border-amber-200 bg-amber-50 text-amber-900'
-                : 'border-red-200 bg-red-50 text-red-900',
-            )}
-          >
-            <div className="flex items-start gap-2">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <p className="leading-relaxed">
-                {seller.status === 'pending'
-                  ? 'Toko kamu sedang menunggu verifikasi admin. Produk belum tampil di katalog sampai disetujui.'
-                  : `Pengajuan toko ditolak. ${seller.rejectionReason ?? ''}`}
-              </p>
-            </div>
-            <Link
-              to="/seller/profile"
-              className="shrink-0 font-semibold underline decoration-current/30 underline-offset-2"
-            >
-              {seller.status === 'pending' ? 'Lengkapi profil toko' : 'Perbaiki dan ajukan ulang'}
-            </Link>
-          </div>
-        )}
 
         <main className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
           <Outlet />

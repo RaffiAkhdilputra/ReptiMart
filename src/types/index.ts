@@ -1,4 +1,4 @@
-export type Role = 'customer' | 'seller' | 'admin'
+export type Role = 'customer' | 'admin'
 
 export interface User {
   id: string
@@ -11,14 +11,12 @@ export interface User {
   address?: string
   active: boolean
   createdAt: string
-  sellerId?: string
 }
 
 export type SellerStatus = 'pending' | 'approved' | 'rejected'
 
 export interface Seller {
   id: string
-  userId: string
   ownerName: string
   storeName: string
   email: string
@@ -181,6 +179,8 @@ export interface SellerProfileInput {
   description: string
   password: string
   logo?: string
+  bankName?: string
+  bankAccount?: string
 }
 
 export type ProductDraft = Omit<Product, 'id' | 'slug' | 'createdAt' | 'sold'>

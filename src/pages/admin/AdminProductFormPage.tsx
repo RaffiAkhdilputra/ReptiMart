@@ -8,11 +8,10 @@ import {
   Package,
   Plus,
   Save,
-  ShieldAlert,
+  Store,
   Trash2,
 } from 'lucide-react'
 import { useAppStore } from '../../store/useAppStore'
-import { useCurrentSeller } from '../../store/selectors'
 import { PageHeader } from '../../components/dashboard/PageHeader'
 import { EmptyState } from '../../components/common/EmptyState'
 import { SafeImage } from '../../components/common/SafeImage'
@@ -45,6 +44,7 @@ function kindFromCategory(slug?: string, name?: string): CategoryKind {
 interface FormState {
   name: string
   categoryId: string
+  sellerId: string
   price: string
   stock: string
   description: string
@@ -76,29 +76,30 @@ function emptyReptile() {
   }
 }
 
-export function SellerProductFormPage() {
+export function AdminProductFormPage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const seller = useCurrentSeller()
   const products = useAppStore((state) => state.products)
   const categories = useAppStore((state) => state.categories)
+  const sellers = useAppStore((state) => state.sellers)
   const addProduct = useAppStore((state) => state.addProduct)
   const updateProduct = useAppStore((state) => state.updateProduct)
   const pushToast = useAppStore((state) => state.pushToast)
 
   const existing = id ? products.find((product) => product.id === id) : undefined
   const isEdit = Boolean(id)
-  const isOwner = Boolean(existing && seller && existing.sellerId === seller.id)
+  const approvedSellers = sellers.filter((seller) => seller.status === 'approved')
 
   const [form, setForm] = useState<FormState>(() => {
     if (existing) {
       return {
         name: existing.name,
         categoryId: existing.categoryId,
+        sellerId: existing.sellerId,
         price: String(existing.price),
         stock: String(existing.stock),
         description: existing.description,
-        status: existing.status === 'draft' ? 'draft' : 'active',
+        status: existing.status === 'archived' ? 'draft' : existing.status,
         images: [existing.images[0] ?? '', existing.images[1] ?? '', existing.images[2] ?? ''],
         reptile: existing.reptile ? { ...emptyReptile(), ...existing.reptile } : emptyReptile(),
         specs: existing.specs?.length
@@ -109,6 +110,7 @@ export function SellerProductFormPage() {
     return {
       name: '',
       categoryId: categories[0]?.id ?? '',
+      sellerId: approvedSellers[0]?.id ?? '',
       price: '',
       stock: '',
       description: '',
@@ -132,53 +134,20 @@ export function SellerProductFormPage() {
     [form.specs],
   )
 
-  if (!seller) return null
-  if (isEdit && (!existing || !isOwner)) {
+  if (isEdit && !existing) {
     return (
       <div>
         <PageHeader title="Produk tidak ditemukan" />
         <EmptyState
           icon={<Package className="h-6 w-6" />}
           title="Produk tidak dapat diubah"
-          message="Produk ini tidak ada atau bukan milik tokomu. Kembali ke daftar produk untuk melanjutkan."
+          message="Produk ini mungkin sudah dihapus. Kembali ke daftar produk untuk melanjutkan."
           action={
-            <Link to="/seller/products" className="btn-primary">
+            <Link to="/admin/products" className="btn-primary">
               Kembali ke produk
             </Link>
           }
         />
-      </div>
-    )
-  }
-
-  if (seller.status !== 'approved') {
-    return (
-      <div>
-        <PageHeader
-          title={isEdit ? 'Ubah produk' : 'Tambah produk'}
-          description="Produk hanya dapat dikelola setelah toko terverifikasi admin."
-        />
-        <div className="rounded-[22px] border border-amber-200 bg-amber-50 p-5 sm:p-6">
-          <div className="flex items-start gap-3">
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
-            <div>
-              <p className="text-sm font-semibold text-amber-900">
-                {seller.status === 'pending'
-                  ? 'Toko kamu masih menunggu verifikasi'
-                  : 'Pengajuan toko perlu diperbaiki'}
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-amber-800/80">
-                {seller.status === 'pending'
-                  ? 'Setelah admin menyetujui toko, kamu bisa menambahkan produk dan mempublikasikannya ke katalog.'
-                  : seller.rejectionReason ??
-                    'Perbarui data toko lalu ajukan ulang verifikasi agar dapat menambahkan produk.'}
-              </p>
-              <Link to="/seller/profile" className="btn-primary btn-sm mt-4">
-                Buka profil toko
-              </Link>
-            </div>
-          </div>
-        </div>
       </div>
     )
   }
@@ -244,6 +213,7 @@ export function SellerProductFormPage() {
     if (!form.name.trim()) nextErrors.name = 'Nama produk wajib diisi.'
     else if (form.name.trim().length < 3) nextErrors.name = 'Nama produk minimal 3 karakter.'
     if (!form.categoryId) nextErrors.categoryId = 'Pilih kategori produk.'
+    if (!form.sellerId) nextErrors.sellerId = 'Pilih toko pemilik produk.'
 
     const price = Number(form.price)
     if (!form.price.trim()) nextErrors.price = 'Harga wajib diisi.'
@@ -279,7 +249,6 @@ export function SellerProductFormPage() {
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
-    if (!seller) return
     if (!validate()) {
       const firstError = document.querySelector<HTMLElement>('.input-error')
       firstError?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -291,8 +260,42 @@ export function SellerProductFormPage() {
       .filter((spec) => spec.label.trim() && spec.value.trim())
       .map((spec) => ({ label: spec.label.trim(), value: spec.value.trim() }))
 
-    const payload = {
-      sellerId: seller.id,
+    if (isEdit && existing) {
+      const result = updateProduct(existing.id, {
+        categoryId: form.categoryId,
+        sellerId: form.sellerId,
+        name: form.name.trim(),
+        price: Number(form.price),
+        stock: Number(form.stock),
+        description: form.description.trim(),
+        images: form.images.filter(Boolean),
+        status: form.status,
+        reptile: isReptile
+          ? {
+              species: form.reptile.species.trim(),
+              morph: form.reptile.morph.trim(),
+              gender: form.reptile.gender,
+              age: form.reptile.age.trim() || 'Belum dicatat',
+              size: form.reptile.size.trim() || 'Belum dicatat',
+              color: form.reptile.color.trim() || 'Sesuai foto',
+              condition: form.reptile.condition.trim(),
+              temperament: form.reptile.temperament.trim() || 'Belum diuji',
+            }
+          : undefined,
+        specs: specs.length > 0 ? specs : undefined,
+      })
+      setSaving(false)
+      if (!result.ok) {
+        pushToast('error', 'Gagal menyimpan produk', result.error)
+        return
+      }
+      pushToast('success', 'Perubahan produk tersimpan', form.name.trim())
+      navigate('/admin/products')
+      return
+    }
+
+    const result = addProduct({
+      sellerId: form.sellerId,
       categoryId: form.categoryId,
       name: form.name.trim(),
       price: Number(form.price),
@@ -313,21 +316,7 @@ export function SellerProductFormPage() {
           }
         : undefined,
       specs: specs.length > 0 ? specs : undefined,
-    }
-
-    if (isEdit && existing) {
-      const result = updateProduct(existing.id, payload)
-      setSaving(false)
-      if (!result.ok) {
-        pushToast('error', 'Gagal menyimpan produk', result.error)
-        return
-      }
-      pushToast('success', 'Perubahan produk tersimpan', form.name.trim())
-      navigate('/seller/products')
-      return
-    }
-
-    const result = addProduct(payload)
+    })
     setSaving(false)
     if (!result.ok) {
       pushToast('error', 'Gagal menambahkan produk', result.error)
@@ -340,7 +329,7 @@ export function SellerProductFormPage() {
         ? 'Produk aktif dan sudah tampil di katalog.'
         : 'Produk tersimpan sebagai draf dan belum tampil di katalog.',
     )
-    navigate('/seller/products')
+    navigate('/admin/products')
   }
 
   return (
@@ -349,11 +338,11 @@ export function SellerProductFormPage() {
         title={isEdit ? 'Ubah produk' : 'Tambah produk'}
         description={
           isEdit
-            ? 'Perbarui detail, harga, stok, dan status tayang produk tokomu.'
+            ? 'Perbarui detail, harga, stok, dan status tayang produk.'
             : 'Isi detail produk sesuai kategori. Formulir menyesuaikan bidang yang dibutuhkan.'
         }
         action={
-          <Link to="/seller/products" className="btn-secondary btn-sm">
+          <Link to="/admin/products" className="btn-secondary btn-sm">
             <ArrowLeft className="h-3.5 w-3.5" /> Kembali
           </Link>
         }
@@ -364,8 +353,8 @@ export function SellerProductFormPage() {
           <div className="space-y-5">
             <section className="rounded-[22px] border border-line bg-white p-5 shadow-soft sm:p-6">
               <div className="flex items-center gap-2">
-                <Package className="h-4 w-4 text-moss" />
-                <h2 className="font-display text-lg font-semibold text-ink">Informasi dasar</h2>
+                <Store className="h-4 w-4 text-moss" />
+                <h2 className="font-display text-lg font-semibold text-ink">Toko &amp; informasi dasar</h2>
               </div>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <Field
@@ -383,17 +372,23 @@ export function SellerProductFormPage() {
                     invalid={Boolean(errors.name)}
                   />
                 </Field>
-                <Field label="Kategori" htmlFor="product-category" error={errors.categoryId} required>
+                <Field
+                  label="Toko pemilik"
+                  htmlFor="product-seller"
+                  error={errors.sellerId}
+                  hint="Produk ditayangkan atas nama toko ini."
+                  required
+                >
                   <Select
-                    id="product-category"
-                    value={form.categoryId}
-                    onChange={(event) => handleCategory(event.target.value)}
-                    invalid={Boolean(errors.categoryId)}
+                    id="product-seller"
+                    value={form.sellerId}
+                    onChange={(event) => update('sellerId', event.target.value)}
+                    invalid={Boolean(errors.sellerId)}
                   >
-                    <option value="">Pilih kategori</option>
-                    {categories.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
+                    <option value="">Pilih toko</option>
+                    {approvedSellers.map((seller) => (
+                      <option key={seller.id} value={seller.id}>
+                        {seller.storeName}
                       </option>
                     ))}
                   </Select>
@@ -401,7 +396,7 @@ export function SellerProductFormPage() {
                 <Field
                   label="Status tayang"
                   htmlFor="product-status"
-                  hint={form.status === 'active' ? 'Tampil di katalog publik.' : 'Hanya terlihat olehmu.'}
+                  hint={form.status === 'active' ? 'Tampil di katalog publik.' : 'Hanya terlihat oleh admin.'}
                 >
                   <div className="grid grid-cols-2 gap-2" id="product-status">
                     {[
@@ -422,6 +417,21 @@ export function SellerProductFormPage() {
                       </button>
                     ))}
                   </div>
+                </Field>
+                <Field label="Kategori" htmlFor="product-category" error={errors.categoryId} required>
+                  <Select
+                    id="product-category"
+                    value={form.categoryId}
+                    onChange={(event) => handleCategory(event.target.value)}
+                    invalid={Boolean(errors.categoryId)}
+                  >
+                    <option value="">Pilih kategori</option>
+                    {categories.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </Select>
                 </Field>
                 <Field label="Harga (Rp)" htmlFor="product-price" error={errors.price} required>
                   <Input
@@ -644,7 +654,7 @@ export function SellerProductFormPage() {
               <p className="text-[11px] leading-relaxed text-forest/80">
                 {saving
                   ? 'Menyimpan perubahan produk...'
-                  : 'Produk aktif hanya terlihat publik jika toko terverifikasi dan akun penjual masih aktif. Draf tidak tampil di katalog.'}
+                  : 'Produk aktif hanya terlihat publik jika tokonya terverifikasi. Draf tidak tampil di katalog.'}
               </p>
             </div>
           </div>
@@ -662,7 +672,9 @@ export function SellerProductFormPage() {
                   className="aspect-[4/3] w-full rounded-xl"
                 />
               </div>
-              <p className="mt-3 text-[10px] font-semibold text-moss">{category?.name ?? 'Kategori'}</p>
+              <p className="mt-3 text-[10px] font-semibold text-moss">
+                {sellers.find((seller) => seller.id === form.sellerId)?.storeName ?? category?.name ?? 'Kategori'}
+              </p>
               <h3 className="mt-1 line-clamp-2 font-display text-[15px] font-semibold leading-snug text-ink">
                 {form.name.trim() || 'Nama produk'}
               </h3>
@@ -696,7 +708,7 @@ export function SellerProductFormPage() {
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                 {saving ? 'Menyimpan...' : isEdit ? 'Simpan perubahan' : 'Simpan produk'}
               </button>
-              <Link to="/seller/products" className="btn-secondary mt-2 w-full">
+              <Link to="/admin/products" className="btn-secondary mt-2 w-full">
                 Batal
               </Link>
               <div className="mt-3 flex items-start gap-2 text-[10px] leading-relaxed text-muted">

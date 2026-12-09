@@ -2,7 +2,6 @@ import type { OrderStatus, PaymentMethod, PaymentStatus, ProductStatus, Role, Se
 
 export const roleLabels: Record<Role, string> = {
   customer: 'Pembeli',
-  seller: 'Penjual',
   admin: 'Admin',
 }
 
@@ -84,14 +83,11 @@ export const demoBank = {
 
 export const demoAccounts = [
   { role: 'Admin', email: 'admin@reptimart.id', password: 'admin123', name: 'Naya Prameswari' },
-  { role: 'Penjual', email: 'sari@reptimart.id', password: 'demo123', name: 'Sari Lestari' },
   { role: 'Pembeli', email: 'budi@reptimart.id', password: 'demo123', name: 'Budi Santoso' },
 ]
 
 export const popularSearches = ['Leopard gecko', 'Dubia roach', 'Terrarium kaca', 'Heating mat']
 
 export function dashboardPath(role: Role) {
-  if (role === 'admin') return '/admin'
-  if (role === 'seller') return '/seller'
-  return '/orders'
+  return role === 'admin' ? '/admin' : '/orders'
 }

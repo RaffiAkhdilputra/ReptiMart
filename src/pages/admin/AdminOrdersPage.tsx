@@ -121,7 +121,7 @@ export function AdminOrdersPage() {
     <div>
       <PageHeader
         title="Manajemen pesanan"
-        description="Pantau semua pesanan lintas penjual, verifikasi pembayaran, dan perbarui status pengiriman."
+        description="Pantau semua pesanan lintas toko, verifikasi pembayaran, dan perbarui status pengiriman."
         action={
           <Link to="/admin/payments" className="btn-primary btn-sm">
             <ReceiptText className="h-3.5 w-3.5" /> Verifikasi pembayaran

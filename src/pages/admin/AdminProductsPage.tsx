@@ -1,7 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Edit3, Eye, EyeOff, Package, Plus, Search, Trash2 } from 'lucide-react'
-import { useCurrentSeller } from '../../store/selectors'
+import { Edit3, Eye, EyeOff, Package, Plus, Search, Store, Trash2 } from 'lucide-react'
 import { useAppStore } from '../../store/useAppStore'
 import { PageHeader } from '../../components/dashboard/PageHeader'
 import { DataTable } from '../../components/dashboard/DataTable'
@@ -10,58 +9,69 @@ import { ProductStatusBadge } from '../../components/common/StatusBadge'
 import { EmptyState } from '../../components/common/EmptyState'
 import { ConfirmDialog } from '../../components/common/ConfirmDialog'
 import { SafeImage } from '../../components/common/SafeImage'
-import type { Product } from '../../types'
+import type { Product, ProductStatus } from '../../types'
 import { formatIDR } from '../../lib/format'
 
-export function SellerProductsPage() {
-  const seller = useCurrentSeller()
+const statusFilters: { value: 'all' | ProductStatus; label: string }[] = [
+  { value: 'all', label: 'Semua' },
+  { value: 'active', label: 'Aktif' },
+  { value: 'draft', label: 'Draf' },
+  { value: 'archived', label: 'Diarsipkan' },
+]
+
+export function AdminProductsPage() {
   const products = useAppStore((state) => state.products)
   const categories = useAppStore((state) => state.categories)
+  const sellers = useAppStore((state) => state.sellers)
   const updateProduct = useAppStore((state) => state.updateProduct)
   const deleteProduct = useAppStore((state) => state.deleteProduct)
   const pushToast = useAppStore((state) => state.pushToast)
   const navigate = useNavigate()
+
   const [query, setQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState<'all' | ProductStatus>('all')
+  const [sellerFilter, setSellerFilter] = useState<string>('all')
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null)
 
-  if (!seller) return null
-
-  const myProducts = products
-    .filter((product) => product.sellerId === seller.id)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-
-  const filtered = myProducts.filter((product) => {
-    const matchesQuery = !query.trim() || product.name.toLowerCase().includes(query.toLowerCase())
-    const matchesStatus = statusFilter === 'all' || product.status === statusFilter
-    return matchesQuery && matchesStatus
-  })
+  const filtered = useMemo(() => {
+    return products
+      .filter((product) => {
+        const matchesStatus = statusFilter === 'all' || product.status === statusFilter
+        const matchesSeller = sellerFilter === 'all' || product.sellerId === sellerFilter
+        const haystack = `${product.name} ${product.slug} ${product.sellerId}`.toLowerCase()
+        return matchesStatus && matchesSeller && (!query.trim() || haystack.includes(query.toLowerCase()))
+      })
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  }, [products, statusFilter, sellerFilter, query])
 
   const counts = {
-    all: myProducts.length,
-    active: myProducts.filter((product) => product.status === 'active').length,
-    draft: myProducts.filter((product) => product.status === 'draft').length,
+    all: products.length,
+    active: products.filter((product) => product.status === 'active').length,
+    draft: products.filter((product) => product.status === 'draft').length,
+    archived: products.filter((product) => product.status === 'archived').length,
   }
 
   function toggleStatus(product: Product) {
-    if (product.status !== 'active' && seller?.status !== 'approved') {
-      pushToast('error', 'Toko belum terverifikasi', 'Produk baru dapat dipublikasikan setelah admin menyetujui toko.')
+    const nextStatus = product.status === 'active' ? 'draft' : 'active'
+    const result = updateProduct(product.id, { status: nextStatus })
+    if (!result.ok) {
+      pushToast('error', 'Gagal mengubah status', result.error)
       return
     }
-    const next = product.status === 'active' ? 'draft' : 'active'
-    const result = updateProduct(product.id, { status: next })
-    if (result.ok) {
-      pushToast('success', next === 'active' ? 'Produk dipublikasikan' : 'Produk disimpan sebagai draf', product.name)
-    } else {
-      pushToast('error', 'Gagal mengubah status', result.error)
-    }
+    pushToast(
+      'success',
+      nextStatus === 'active' ? 'Produk dipublikasikan' : 'Produk disimpan sebagai draf',
+      nextStatus === 'active'
+        ? `${product.name} kini tampil di katalog publik.`
+        : `${product.name} tidak lagi tampil di katalog.`,
+    )
   }
 
   function confirmDelete() {
     if (!deleteTarget) return
     const result = deleteProduct(deleteTarget.id)
     if (result.ok) {
-      pushToast('success', 'Produk dihapus', `${deleteTarget.name} sudah dihapus dari toko.`)
+      pushToast('success', 'Produk dihapus', `${deleteTarget.name} sudah dihapus dari katalog.`)
       setDeleteTarget(null)
     } else {
       pushToast('error', 'Gagal menghapus produk', result.error)
@@ -86,6 +96,18 @@ export function SellerProductsPage() {
           </div>
         </div>
       ),
+    },
+    {
+      key: 'store',
+      header: 'Toko',
+      render: (product) => {
+        const seller = sellers.find((candidate) => candidate.id === product.sellerId)
+        return (
+          <span className="text-[11px] text-muted">
+            {seller?.storeName ?? '-'}
+          </span>
+        )
+      },
     },
     {
       key: 'category',
@@ -139,7 +161,7 @@ export function SellerProductsPage() {
           </button>
           <button
             type="button"
-            onClick={() => navigate(`/seller/products/${product.id}/edit`)}
+            onClick={() => navigate(`/admin/products/${product.id}/edit`)}
             className="rounded-lg p-2 text-muted transition hover:bg-sage-pale hover:text-forest"
             aria-label="Ubah produk"
             title="Ubah produk"
@@ -163,66 +185,71 @@ export function SellerProductsPage() {
   return (
     <div>
       <PageHeader
-        title="Produk saya"
-        description="Kelola foto, harga, stok, dan status tayang produk tokomu."
+        title="Semua produk"
+        description="Kelola foto, harga, stok, dan status tayang produk di semua toko marketplace."
         action={
-          seller.status === 'approved' ? (
-            <Link to="/seller/products/new" className="btn-primary btn-sm">
-              <Plus className="h-3.5 w-3.5" /> Tambah produk
-            </Link>
-          ) : (
-            <Link to="/seller/profile" className="btn-secondary btn-sm">
-              Lengkapi verifikasi toko
-            </Link>
-          )
+          <Link to="/admin/products/new" className="btn-primary btn-sm">
+            <Plus className="h-3.5 w-3.5" /> Tambah produk
+          </Link>
         }
       />
 
-      <div className="mb-4 flex flex-col gap-3 rounded-[18px] border border-line bg-white p-3.5 shadow-soft sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-4 flex flex-col gap-3 rounded-[18px] border border-line bg-white p-3.5 shadow-soft lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-1.5">
-          {[
-            { key: 'all', label: 'Semua', count: counts.all },
-            { key: 'active', label: 'Aktif', count: counts.active },
-            { key: 'draft', label: 'Draf', count: counts.draft },
-          ].map((tab) => (
+          {statusFilters.map((tab) => (
             <button
-              key={tab.key}
+              key={tab.value}
               type="button"
-              onClick={() => setStatusFilter(tab.key)}
+              onClick={() => setStatusFilter(tab.value)}
               className={
-                statusFilter === tab.key
+                statusFilter === tab.value
                   ? 'rounded-full bg-forest px-3 py-1.5 text-[11px] font-semibold text-cream'
                   : 'rounded-full px-3 py-1.5 text-[11px] font-medium text-muted transition hover:bg-sage-pale hover:text-forest'
               }
             >
-              {tab.label} <span className="ml-1 opacity-60">{tab.count}</span>
+              {tab.label} <span className="ml-1 opacity-60">{counts[tab.value]}</span>
             </button>
           ))}
         </div>
-        <div className="relative sm:w-[270px]">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Cari produk toko"
-            className="input h-9 rounded-full pl-9 text-xs"
-            aria-label="Cari produk toko"
-          />
+        <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+          <select
+            value={sellerFilter}
+            onChange={(event) => setSellerFilter(event.target.value)}
+            className="input h-9 w-full rounded-full py-0 text-xs sm:w-[180px]"
+            aria-label="Filter toko"
+          >
+            <option value="all">Semua toko</option>
+            {sellers.map((seller) => (
+              <option key={seller.id} value={seller.id}>
+                {seller.storeName}
+              </option>
+            ))}
+          </select>
+          <div className="relative sm:w-[240px]">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Cari produk"
+              className="input h-9 rounded-full pl-9 text-xs"
+              aria-label="Cari produk"
+            />
+          </div>
         </div>
       </div>
 
       {filtered.length === 0 ? (
         <EmptyState
           icon={<Package className="h-6 w-6" />}
-          title={myProducts.length === 0 ? 'Belum ada produk' : 'Produk tidak ditemukan'}
+          title={products.length === 0 ? 'Belum ada produk' : 'Produk tidak ditemukan'}
           message={
-            myProducts.length === 0
+            products.length === 0
               ? 'Tambahkan produk pertama dengan foto yang jelas, harga, stok, dan detail sesuai kategori.'
-              : 'Ubah kata kunci atau pilih status lain untuk melihat produk.'
+              : 'Ubah kata kunci, status, atau filter toko untuk melihat produk.'
           }
           action={
-            myProducts.length === 0 && seller.status === 'approved' ? (
-              <Link to="/seller/products/new" className="btn-primary">
+            products.length === 0 ? (
+              <Link to="/admin/products/new" className="btn-primary">
                 <Plus className="h-4 w-4" /> Tambah produk
               </Link>
             ) : undefined
@@ -251,6 +278,10 @@ export function SellerProductsPage() {
                     <p className="mt-1 text-[10px] text-muted">
                       {categories.find((category) => category.id === product.categoryId)?.name}
                     </p>
+                    <p className="mt-1 flex items-center gap-1 text-[10px] text-muted">
+                      <Store className="h-3 w-3" />
+                      {sellers.find((seller) => seller.id === product.sellerId)?.storeName ?? '-'}
+                    </p>
                     <p className="mt-1 text-[12px] font-semibold text-forest">{formatIDR(product.price)}</p>
                   </div>
                 </div>
@@ -266,7 +297,7 @@ export function SellerProductsPage() {
                       {product.status === 'active' ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                     </button>
                     <Link
-                      to={`/seller/products/${product.id}/edit`}
+                      to={`/admin/products/${product.id}/edit`}
                       className="rounded-lg p-2 text-muted transition hover:bg-sage-pale hover:text-forest"
                       aria-label="Ubah produk"
                     >
@@ -288,9 +319,10 @@ export function SellerProductsPage() {
         </>
       )}
 
-      <div className="mt-5 rounded-2xl border border-line bg-white/60 p-4 text-[10.5px] leading-relaxed text-muted">
-        Produk berstatus draf tidak tampil di katalog. Produk aktif hanya terlihat publik jika toko sudah
-        terverifikasi dan akun penjual masih aktif.
+      <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-line bg-white/60 p-4 text-[10.5px] leading-relaxed text-muted">
+        <Store className="mt-0.5 h-3.5 w-3.5 shrink-0 text-moss" />
+        Produk berstatus draf tidak tampil di katalog. Produk aktif hanya terlihat publik jika tokonya
+        sudah terverifikasi di halaman Toko &amp; Verifikasi.
       </div>
 
       <ConfirmDialog
