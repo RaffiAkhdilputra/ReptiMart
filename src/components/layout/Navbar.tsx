@@ -185,12 +185,6 @@ export function Navbar() {
                           >
                             <LayoutDashboard className="h-4 w-4 text-moss" /> Dashboard admin
                           </Link>
-                          <Link
-                            to="/admin/sellers"
-                            className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] text-ink transition hover:bg-sage-pale"
-                          >
-                            <UserRound className="h-4 w-4 text-moss" /> Kelola toko
-                          </Link>
                         </>
                       )}
                     </div>

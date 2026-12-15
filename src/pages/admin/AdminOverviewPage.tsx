@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
-  BadgeCheck,
   BookOpen,
   ClipboardList,
   Package,
@@ -44,7 +43,6 @@ export function AdminOverviewPage() {
   )
   const revenue = paidOrders.reduce((sum, order) => sum + order.total, 0)
   const pendingPayments = orders.filter((order) => order.payment.status === 'awaiting_verification')
-  const pendingSellers = sellers.filter((seller) => seller.status === 'pending')
   const activeSellers = sellers.filter((seller) => seller.status === 'approved')
   const activeUsers = users.filter((user) => user.active)
   const draftArticles = articles.filter((article) => !article.published)
@@ -75,7 +73,7 @@ export function AdminOverviewPage() {
         }
       />
 
-      {(pendingPayments.length > 0 || pendingSellers.length > 0) && (
+      {pendingPayments.length > 0 && (
         <div className="mb-5 grid gap-3 sm:grid-cols-2">
           <Link
             to="/admin/payments"
@@ -95,25 +93,6 @@ export function AdminOverviewPage() {
               </div>
             </div>
             <ArrowRight className="h-4 w-4 shrink-0 text-amber-700 transition group-hover:translate-x-0.5" />
-          </Link>
-          <Link
-            to="/admin/sellers"
-            className="group flex items-center justify-between gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-4 transition hover:border-sky-300"
-          >
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-sky-700">
-                <Store className="h-5 w-5" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-sky-900">
-                  {pendingSellers.length} pengajuan toko
-                </p>
-                <p className="mt-0.5 text-[10.5px] text-sky-800/80">
-                  Tinjau kelayakan toko sebelum produk tayang.
-                </p>
-              </div>
-            </div>
-            <ArrowRight className="h-4 w-4 shrink-0 text-sky-700 transition group-hover:translate-x-0.5" />
           </Link>
         </div>
       )}
@@ -141,9 +120,8 @@ export function AdminOverviewPage() {
         <StatCard
           label="Toko terverifikasi"
           value={activeSellers.length}
-          icon={BadgeCheck}
+          icon={Store}
           accent="sand"
-          hint={`${pendingSellers.length} menunggu`}
         />
       </div>
 
