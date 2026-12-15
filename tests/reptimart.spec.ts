@@ -142,8 +142,8 @@ test.describe('Auth guards and role removal', () => {
     await loginAs(page, ADMIN_EMAIL, ADMIN_PASSWORD)
     await expect(page.getByRole('heading', { name: /Ringkasan/i }).first()).toBeVisible()
     const nav = page.locator('nav[aria-label="Navigasi dashboard"]')
-    await expect(nav.getByRole('link', { name: /Toko & Verifikasi/ })).toBeVisible()
     await expect(nav.getByRole('link', { name: /Semua Produk/ })).toBeVisible()
+    await expect(nav.getByRole('link', { name: /Toko & Verifikasi/ }).first()).toHaveCount(0)
   })
 })
 

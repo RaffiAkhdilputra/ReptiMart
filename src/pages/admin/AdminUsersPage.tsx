@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { Search, ShieldCheck, UserCheck, UserX, Users } from 'lucide-react'
 import { useAppStore } from '../../store/useAppStore'
 import { useCurrentUser } from '../../store/selectors'
@@ -149,11 +148,6 @@ export function AdminUsersPage() {
       <PageHeader
         title="Manajemen pengguna"
         description="Kelola akun pembeli dan admin. Akun nonaktif tidak dapat masuk ke platform."
-        action={
-          <Link to="/admin/sellers" className="btn-secondary btn-sm">
-            <ShieldCheck className="h-3.5 w-3.5" /> Kelola toko
-          </Link>
-        }
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

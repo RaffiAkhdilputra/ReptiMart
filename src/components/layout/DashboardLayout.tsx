@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  BadgeCheck,
   BarChart3,
   BookOpen,
   ClipboardList,
@@ -34,7 +33,6 @@ export function DashboardLayout() {
   const user = useCurrentUser()
   const logout = useAppStore((state) => state.logout)
   const pushToast = useAppStore((state) => state.pushToast)
-  const sellers = useAppStore((state) => state.sellers)
   const orders = useAppStore((state) => state.orders)
   const navigate = useNavigate()
   const location = useLocation()
@@ -47,7 +45,6 @@ export function DashboardLayout() {
   if (!user) return null
 
   const userName = user.name
-  const pendingSellers = sellers.filter((item) => item.status === 'pending').length
   const pendingPayments = orders.filter(
     (order) => order.payment.status === 'awaiting_verification',
   ).length
@@ -55,7 +52,6 @@ export function DashboardLayout() {
   const adminNav: NavItem[] = [
     { label: 'Ringkasan', to: '/admin', icon: LayoutDashboard, end: true },
     { label: 'Manajemen Pengguna', to: '/admin/users', icon: Users },
-    { label: 'Toko & Verifikasi', to: '/admin/sellers', icon: BadgeCheck, badge: pendingSellers },
     { label: 'Semua Produk', to: '/admin/products', icon: Package },
     { label: 'Tambah Produk', to: '/admin/products/new', icon: PlusCircle },
     { label: 'Kategori Produk', to: '/admin/categories', icon: FolderTree },

@@ -321,8 +321,7 @@ export function AdminProductsPage() {
 
       <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-line bg-white/60 p-4 text-[10.5px] leading-relaxed text-muted">
         <Store className="mt-0.5 h-3.5 w-3.5 shrink-0 text-moss" />
-        Produk berstatus draf tidak tampil di katalog. Produk aktif hanya terlihat publik jika tokonya
-        sudah terverifikasi di halaman Toko &amp; Verifikasi.
+        Produk berstatus draf tidak tampil di katalog.
       </div>
 
       <ConfirmDialog
